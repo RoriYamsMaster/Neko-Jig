@@ -1,4 +1,4 @@
-# Anime Roulette
+# Neko Jig
 
 A cross-platform desktop roulette for public anime Plan to Watch / Planning lists.
 
@@ -22,10 +22,8 @@ A cross-platform desktop roulette for public anime Plan to Watch / Planning list
 
 The GitHub Actions workflow builds both targets:
 
-- **Windows x64:** a standalone `AnimeRoulette.exe`
-- **Linux x86_64:** an `AnimeRoulette-x86_64.AppImage`, intended for Nobara and other modern x86_64 Linux distributions
-
-To create the builds, push this project to GitHub and either push a version tag such as `v1.0.0` or open **Actions → Build Anime Roulette → Run workflow**. Download the Windows and Linux artifacts from the completed workflow run.
+- **Windows x64:** a standalone `Neko-Jig-Windows.exe`
+- **Linux x86_64:** an `Neko-Jig-Linux.AppImage`, intended for Nobara and other modern x86_64 Linux distributions
 
 ## Run from source
 
@@ -54,10 +52,10 @@ Run in Windows PowerShell:
 
 ```powershell
 python -m pip install -r requirements.txt
-pyinstaller --noconfirm --clean --onefile --windowed --name AnimeRoulette run.py
+pyinstaller --noconfirm --clean --onefile --windowed --name Neko-Jig-Windows run.py
 ```
 
-Output: `dist/AnimeRoulette.exe`.
+Output: `dist/Neko-Jig-Windows.exe`.
 
 ### Linux AppImage
 
@@ -65,18 +63,18 @@ Build on an x86_64 Linux system. The supplied script uses `appimagetool` and dow
 
 ```bash
 python -m pip install -r requirements.txt
-pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
+pyinstaller --noconfirm --clean --windowed --name Neko-Jig-Linux run.py
 chmod +x packaging/build-appimage.sh
 ./packaging/build-appimage.sh
 ```
 
-Output: `dist/AnimeRoulette-x86_64.AppImage`.
+Output: `dist/Neko-Jig-Linux.AppImage`.
 
 On Nobara, make it executable and launch it:
 
 ```bash
-chmod +x AnimeRoulette-x86_64.AppImage
-./AnimeRoulette-x86_64.AppImage
+chmod +x Neko-Jig-Linux.AppImage
+./Neko-Jig-Linux.AppImage
 ```
 
 ## Notes
