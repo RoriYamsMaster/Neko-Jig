@@ -88,7 +88,7 @@ chmod +x AnimeRoulette-x86_64.AppImage
 - MyAnimeList requires a developer Client ID. AniList and Kitsu public lists can be imported by username.
 - API services can change their endpoints, access rules, or rate limits. If an import stops working, the corresponding provider adapter may need an update.
 - This is a community project, not affiliated with MyAnimeList, AniList, or Kitsu.
-- There are still a lot of issues with the application that need to be fixed, and I have plenty of new in mind. I'll work on fixing things and adding new features whenever I can!
+- There are still a lot of issues with the application that need to be fixed, and I have plenty of new features in mind. I'll work on fixing things and adding new features whenever I can!
   
 
 
