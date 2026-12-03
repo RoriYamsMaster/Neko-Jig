@@ -1,65 +1,89 @@
 
-name: Build Applications
+name: Build Anime Roulette
 
 on:
   push:
     branches:
       - main
       - master
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch:
-  release:
-    types: [published]
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build ${{ matrix.platform }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: Linux AppImage
-            os: ubuntu-22.04
-            args: --linux AppImage
-            artifact: linux-appimage
-
-          - platform: Windows EXE
-            os: windows-latest
-            args: --win nsis
-            artifact: windows-exe
-
-    runs-on: ${{ matrix.os }}
+  build-linux:
+    name: Linux AppImage (Nobara)
+    runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
-          node-version: 22
-          cache: npm
+          python-version: "3.11"
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2
 
-      - name: Build application
-        run: npm run build
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Package application
-        run: npx electron-builder ${{ matrix.args }} --x64
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build with PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean --windowed \
+            --name AnimeRoulette \
+            --add-data "assets:assets" \
+            run.py
 
-      - name: Upload build artifacts
+      - name: Build AppImage
+        run: |
+          chmod +x packaging/build-appimage.sh
+          ./packaging/build-appimage.sh
+
+      - name: Upload Linux AppImage
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          path: |
-            dist/*.AppImage
-            dist/*.exe
+          name: AnimeRoulette-Linux-x86_64
+          path: dist/AnimeRoulette-x86_64.AppImage
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+  build-windows:
+    name: Windows EXE
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name AnimeRoulette --add-data "assets;assets" run.py
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeRoulette-Windows-x64
+          path: dist/AnimeRoulette.exe
+          if-no-files-found: error
+          retention-days: 30
