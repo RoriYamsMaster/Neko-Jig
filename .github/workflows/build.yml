@@ -8,8 +8,9 @@ on:
       - master
     tags:
       - "v*"
-  pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -20,35 +21,39 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
+      - name: Download repository source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
+            -o source.tar.gz
+
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfuse2
-
-      - name: Install Python dependencies
+      - name: Install dependencies
+        working-directory: source
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Build with PyInstaller
+      - name: Build application
+        working-directory: source
         run: |
           pyinstaller --noconfirm --clean --windowed \
-            --name AnimeRoulette \
-            --add-data "assets:assets" \
-            run.py
+            --name AnimeRoulette run.py
 
       - name: Build AppImage
+        working-directory: source
         run: |
           chmod +x packaging/build-appimage.sh
           ./packaging/build-appimage.sh
@@ -57,7 +62,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AnimeRoulette-Linux-x86_64
-          path: dist/AnimeRoulette-x86_64.AppImage
+          path: source/dist/AnimeRoulette-x86_64.AppImage
           if-no-files-found: error
           retention-days: 30
 
@@ -66,27 +71,40 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Download repository source
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
+            -o source.tar.gz
+
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
-      - name: Install Python dependencies
+      - name: Install dependencies
+        working-directory: source
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Build EXE
+        working-directory: source
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name AnimeRoulette --add-data "assets;assets" run.py
+          pyinstaller --noconfirm --clean --onefile --windowed --name AnimeRoulette run.py
 
       - name: Upload Windows EXE
         uses: actions/upload-artifact@v4
         with:
           name: AnimeRoulette-Windows-x64
-          path: dist/AnimeRoulette.exe
+          path: source/dist/AnimeRoulette.exe
           if-no-files-found: error
           retention-days: 30
