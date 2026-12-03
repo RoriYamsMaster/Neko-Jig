@@ -3,52 +3,33 @@ name: Build Anime Roulette
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
-
-permissions:
-  contents: read
+    branches: [main]
 
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnimeRoulette-Linux
+          path: dist/AnimeRoulette/
+
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: pip
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Build standalone Windows executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name AnimeRoulette run.py
+          python-version: '3.11'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
       - uses: actions/upload-artifact@v4
         with:
-          name: AnimeRoulette-Windows-x64
-          path: dist/AnimeRoulette.exe
-          if-no-files-found: error
-
-  linux-appimage:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfuse2 file
-      - name: Install Python dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Build application bundle
-        run: pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
-      - name: Build AppImage
-        run: |
-          chmod +x packaging/build-appimage.sh
-          packaging/build-appimage.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AnimeRoulette-Nobara-Linux-x86_64-AppImage
-          path: dist/AnimeRoulette-x86_64.AppImage
-          if-no-files-found: error
+          name: AnimeRoulette-Windows
+          path: dist/AnimeRoulette/
