@@ -1,35 +1,65 @@
-name: Build Anime Roulette
+
+name: Build Applications
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
 
 jobs:
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt pyinstaller
-      - run: pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AnimeRoulette-Linux
-          path: dist/AnimeRoulette/
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Linux AppImage
+            os: ubuntu-22.04
+            args: --linux AppImage
+            artifact: linux-appimage
 
-  windows:
-    runs-on: windows-latest
+          - platform: Windows EXE
+            os: windows-latest
+            args: --win nsis
+            artifact: windows-exe
+
+    runs-on: ${{ matrix.os }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt pyinstaller
-      - run: pyinstaller --noconfirm --clean --windowed --name AnimeRoulette run.py
-      - uses: actions/upload-artifact@v4
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      - name: Package application
+        run: npx electron-builder ${{ matrix.args }} --x64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: AnimeRoulette-Windows
-          path: dist/AnimeRoulette/
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/*.AppImage
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
