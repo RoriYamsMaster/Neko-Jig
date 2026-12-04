@@ -30,7 +30,6 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
             -o source.tar.gz
-
           mkdir source
           tar -xzf source.tar.gz --strip-components=1 -C source
 
@@ -48,8 +47,7 @@ jobs:
       - name: Build application
         working-directory: source
         run: |
-          pyinstaller --noconfirm --clean --windowed \
-            --name Neko-Jig run.py
+          pyinstaller --noconfirm --clean --windowed --name Neko-Jig run.py
 
       - name: Build AppImage
         working-directory: source
@@ -80,7 +78,6 @@ jobs:
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_REF_NAME}" \
             -o source.tar.gz
-
           mkdir source
           tar -xzf source.tar.gz --strip-components=1 -C source
 
@@ -98,12 +95,12 @@ jobs:
       - name: Build EXE
         working-directory: source
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name Neko-Jig run.py
+          pyinstaller --noconfirm --clean --onefile --windowed --icon assets/neko-jig.ico --name Neko-Jig-Windows run.py
 
       - name: Upload Windows EXE
         uses: actions/upload-artifact@v4
         with:
-          name: Neko-Jig-Windows-x64
-          path: source/dist/Neko-Jig.exe
+          name: Neko-Jig-Windows
+          path: source/dist/Neko-Jig-Windows.exe
           if-no-files-found: error
           retention-days: 30
