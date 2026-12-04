@@ -57,14 +57,6 @@ The GitHub Actions workflow builds both supported packages:
 - **Windows x64:** `Neko-Jig-Windows.exe`
 - **Linux x86_64:** `Neko-Jig-x86_64.AppImage`
 
-To download the latest build:
-
-1. Open the repository's [Actions page](https://github.com/RoriYamsMaster/Neko-Jig/actions).
-2. Select the latest successful **Build Neko-Jig** workflow run.
-3. Scroll to **Artifacts** and download the Windows or Linux build.
-
-Workflow artifacts are temporary GitHub downloads and may expire. The Linux AppImage is built on Ubuntu 22.04 and is intended for Nobara and other modern x86_64 Linux distributions.
-
 ## Run from source
 
 Python 3.10 or newer is recommended.
