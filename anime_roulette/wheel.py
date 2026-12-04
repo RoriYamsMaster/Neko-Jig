@@ -1,7 +1,7 @@
 import math
 import random
 from PySide6.QtCore import Qt, QTimer, QRectF, QPointF, Signal
-from PySide6.QtGui import QPainter, QPen, QBrush, QFont, QColor, QConicalGradient
+from PySide6.QtGui import QPainter, QPen, QBrush, QFont, QColor, QConicalGradient, QPixmap, QPainterPath
 from PySide6.QtWidgets import QWidget
 
 
@@ -23,12 +23,22 @@ class WheelWidget(QWidget):
         self._speed = 0.0
         self._on_finished = None
         self._winner_index = None
+        self.center_image = QPixmap()
         self._palette = ["#7c4dff", "#00bcd4", "#e05aa5", "#526dff",
                          "#00a896", "#b45cff", "#e78b45", "#3978c5"]
 
     def set_items(self, items):
         self.items = list(items)
         self._winner_index = None
+        self.update()
+
+    def set_palette(self, colors):
+        if colors:
+            self._palette = list(colors)
+            self.update()
+
+    def set_center_image(self, path):
+        self.center_image = QPixmap(path) if path else QPixmap()
         self.update()
 
     def spin(self, on_finished):
@@ -128,7 +138,17 @@ class WheelWidget(QWidget):
             # without adding a square panel behind it.
             p.setPen(QPen(QColor(255, 255, 255, 190), 2))
             p.setBrush(QColor(20, 22, 36, 110))
-            p.drawEllipse(center, 13, 13)
+            p.drawEllipse(center, 25 if not self.center_image.isNull() else 13,
+                          25 if not self.center_image.isNull() else 13)
+            if not self.center_image.isNull():
+                p.save()
+                clip = QRectF(center.x()-22, center.y()-22, 44, 44)
+                path = QPainterPath()
+                path.addEllipse(clip)
+                p.setClipPath(path)
+                scaled = self.center_image.scaled(44, 44, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation)
+                p.drawPixmap(clip.toRect(), scaled)
+                p.restore()
             p.setPen(QPen(QColor(255, 255, 255, 210), 2.5))
             p.setBrush(Qt.NoBrush)
             p.drawEllipse(rect)

@@ -2,7 +2,7 @@ import requests
 from urllib.parse import urljoin
 
 TIMEOUT = 25
-HEADERS = {"User-Agent": "AnimeRoulette/0.1 (desktop app)"}
+HEADERS = {"User-Agent": "Neko-Jig/0.1 (desktop app)"}
 
 
 class ProviderError(Exception):
@@ -33,6 +33,10 @@ def fetch_anilist(username):
               coverImage { large }
               siteUrl
               description(asHtml: false)
+              genres
+              seasonYear
+              status
+              studios(isMain: true) { nodes { name } }
             }
           }
         }
@@ -77,6 +81,10 @@ def fetch_anilist(username):
                     "image": (media.get("coverImage") or {}).get("large"),
                     "url": media.get("siteUrl"),
                     "description": media.get("description") or "",
+                    "genres": media.get("genres") or [],
+                    "year": media.get("seasonYear"),
+                    "status": media.get("status") or "",
+                    "studio": ", ".join(studio.get("name", "") for studio in ((media.get("studios") or {}).get("nodes") or []) if studio.get("name")),
                 })
         # AniList MediaListCollection may be split across lists; a single collection
         # response includes the user's full list, so no page loop is needed.
@@ -97,7 +105,7 @@ def fetch_kitsu(username):
     params = {
         "filter[kind]": "anime",
         "filter[status]": "planned",
-        "include": "anime",
+        "include": "anime.categories",
         "page[limit]": 20,
     }
     items = []
@@ -118,6 +126,8 @@ def fetch_kitsu(username):
             if not anime:
                 continue
             attrs = anime.get("attributes", {})
+            category_ids = (anime.get("relationships", {}).get("categories", {}).get("data") or [])
+            categories = [included.get(("categories", str(ref.get("id"))), {}).get("attributes", {}).get("title") for ref in category_ids]
             titles = attrs.get("titles") or {}
             items.append({
                 "title": titles.get("en") or titles.get("en_jp")
@@ -127,6 +137,10 @@ def fetch_kitsu(username):
                          or (attrs.get("posterImage") or {}).get("original"),
                 "url": f"https://kitsu.io/anime/{anime.get('id')}",
                 "description": attrs.get("synopsis") or "",
+                "genres": [g for g in categories if g],
+                "year": (attrs.get("startDate") or {}).get("year"),
+                "status": attrs.get("status") or "",
+                "studio": "",
             })
         url = (payload.get("links") or {}).get("next")
     return _dedupe(items)
@@ -142,7 +156,7 @@ def fetch_mal(username, client_id):
     params = {
         "status": "plan_to_watch",
         "limit": 1000,
-        "fields": "num_episodes",
+        "fields": "num_episodes,genres,start_date,studios,status",
     }
     items = []
     while url:
@@ -177,6 +191,10 @@ def fetch_mal(username, client_id):
                              or (node.get("main_picture") or {}).get("medium"),
                     "url": f"https://myanimelist.net/anime/{node.get('id')}",
                     "description": "",
+                    "genres": [g.get("name") for g in node.get("genres", []) if g.get("name")],
+                    "year": int(node.get("start_date", "0000")[:4]) if node.get("start_date") else None,
+                    "status": node.get("status") or "",
+                    "studio": ", ".join(studio.get("name", "") for studio in node.get("studios", []) if studio.get("name")),
                 })
         url = (payload.get("paging") or {}).get("next")
         params = None
