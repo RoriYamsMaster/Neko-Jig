@@ -112,36 +112,91 @@ def fetch_kitsu(username):
     while url:
         payload = _get(url, params=params)
         params = None  # pagination links already contain their query string
-        included = {
-            (resource.get("type"), resource.get("id")): resource
-            for resource in payload.get("included", [])
-        }
+
+        included = {}
+        for resource in payload.get("included", []):
+            if not isinstance(resource, dict):
+                continue
+            resource_type = resource.get("type")
+            resource_id = resource.get("id")
+            if resource_type and resource_id is not None:
+                included[(resource_type, str(resource_id))] = resource
+
         for entry in payload.get("data", []):
+            if not isinstance(entry, dict):
+                continue
             relationships = entry.get("relationships", {})
-            anime_ref = (relationships.get("anime") or {}).get("data") or \
-                        (relationships.get("media") or {}).get("data")
-            if not anime_ref:
+            if not isinstance(relationships, dict):
+                relationships = {}
+            anime_relationship = relationships.get("anime") or relationships.get("media") or {}
+            if not isinstance(anime_relationship, dict):
                 continue
-            anime = included.get((anime_ref.get("type", "anime"), anime_ref.get("id")))
-            if not anime:
+            anime_ref = anime_relationship.get("data")
+            if not isinstance(anime_ref, dict):
                 continue
+
+            anime_type = anime_ref.get("type", "anime")
+            anime_id = anime_ref.get("id")
+            if anime_id is None:
+                continue
+            anime = included.get((anime_type, str(anime_id)))
+            if not isinstance(anime, dict):
+                continue
+
             attrs = anime.get("attributes", {})
-            category_ids = (anime.get("relationships", {}).get("categories", {}).get("data") or [])
-            categories = [included.get(("categories", str(ref.get("id"))), {}).get("attributes", {}).get("title") for ref in category_ids]
+            if not isinstance(attrs, dict):
+                attrs = {}
+
+            anime_relationships = anime.get("relationships", {})
+            if not isinstance(anime_relationships, dict):
+                anime_relationships = {}
+            category_relationship = anime_relationships.get("categories", {})
+            if not isinstance(category_relationship, dict):
+                category_relationship = {}
+            category_refs = category_relationship.get("data") or []
+
+            categories = []
+            for ref in category_refs:
+                if not isinstance(ref, dict) or ref.get("id") is None:
+                    continue
+                category = included.get(("categories", str(ref["id"])))
+                if not isinstance(category, dict):
+                    continue
+                category_attrs = category.get("attributes", {})
+                if isinstance(category_attrs, dict) and category_attrs.get("title"):
+                    categories.append(category_attrs["title"])
+
             titles = attrs.get("titles") or {}
+            if not isinstance(titles, dict):
+                titles = {}
+
+            poster = attrs.get("posterImage") or {}
+            if not isinstance(poster, dict):
+                poster = {}
+
+            start_date = attrs.get("startDate")
+            if isinstance(start_date, str):
+                # Kitsu supplies dates as strings such as "2024-04-01".
+                year = start_date[:4] if len(start_date) >= 4 and start_date[:4].isdigit() else None
+            elif isinstance(start_date, dict):
+                # Be tolerant of alternate/older response shapes.
+                year = start_date.get("year")
+            else:
+                year = None
+
             items.append({
                 "title": titles.get("en") or titles.get("en_jp")
                          or attrs.get("canonicalTitle") or "Unknown title",
                 "episodes": attrs.get("episodeCount"),
-                "image": (attrs.get("posterImage") or {}).get("large")
-                         or (attrs.get("posterImage") or {}).get("original"),
-                "url": f"https://kitsu.io/anime/{anime.get('id')}",
+                "image": poster.get("large") or poster.get("original"),
+                "url": f"https://kitsu.io/anime/{anime_id}",
                 "description": attrs.get("synopsis") or "",
-                "genres": [g for g in categories if g],
-                "year": (attrs.get("startDate") or {}).get("year"),
+                "genres": categories,
+                "year": int(year) if year and str(year).isdigit() else None,
                 "status": attrs.get("status") or "",
                 "studio": "",
             })
+
         url = (payload.get("links") or {}).get("next")
     return _dedupe(items)
 
